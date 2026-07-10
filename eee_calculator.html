@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>H604 MEng EEE — Module Impact Calculator</title>
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f8fafc; --line:#e2e8f0; --fg:#0f172a;
+    --muted:#64748b; --accent:#3b82f6; --good:#10b981; --bad:#ef4444;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:'Segoe UI',system-ui,sans-serif; font-size:14px;
+    padding:24px; max-width:960px; margin:0 auto;
+  }
+  .eyebrow{color:var(--accent); font-family:'Consolas',monospace; font-size:12px;}
+  h1{font-family:Georgia,serif; font-weight:400; font-size:26px; margin:6px 0;}
+  .sub{color:var(--muted); font-size:13px;}
+  hr{border:none; border-top:1px solid var(--line); margin:16px 0;}
+  .tabs{display:flex; gap:8px; margin:16px 0 6px;}
+  .tab{
+    font-family:'Consolas',monospace; background:var(--bg); color:var(--muted);
+    border:1px solid var(--line); padding:8px 16px; border-radius:4px;
+    cursor:pointer; font-size:13px;
+  }
+  .tab.active{background:var(--accent); color:#fff; font-weight:bold; border-color:var(--accent);}
+  .info{color:var(--muted); font-size:12px; margin:6px 0 14px;}
+  table{width:100%; border-collapse:collapse;}
+  thead th{
+    text-align:right; color:var(--muted); font-family:'Consolas',monospace;
+    font-size:10px; font-weight:normal; padding:4px; border-bottom:1px solid var(--line);
+  }
+  thead th:first-child{text-align:left;}
+  tbody td{padding:6px 4px; vertical-align:middle; font-size:13px;}
+  .modname{width:40%;}
+  .core{color:#64748b;}
+  input[type=number]{
+    width:70px; text-align:right; font-family:'Cascadia Code','Consolas',monospace;
+    background:var(--panel); border:1px solid var(--line); border-radius:3px;
+    padding:5px; color:var(--fg); font-size:13px;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--accent);}
+  .num{text-align:right; color:var(--muted); font-family:'Cascadia Code',monospace; font-size:12px;}
+  .contrib{text-align:right; font-family:'Cascadia Code',monospace; font-size:12px; width:90px;}
+  .contrib.hi{color:var(--accent); font-weight:bold;}
+  .grouphdr td{color:var(--accent); font-weight:bold; padding-top:14px; font-size:13px;}
+  label.chk{display:flex; align-items:center; gap:8px; cursor:pointer;}
+  .radios{display:flex; gap:16px; padding:4px 0 0 4px; font-size:12px; color:var(--muted);}
+  .radios label{display:flex; align-items:center; gap:4px; cursor:pointer;}
+  .summary{
+    background:var(--panel); border:1px solid var(--line); border-radius:6px;
+    padding:18px 22px; margin:20px 0; display:flex; gap:50px; flex-wrap:wrap;
+  }
+  .block .lbl{color:var(--muted); font-family:'Consolas',monospace; font-size:10px;}
+  .block .val{font-family:Georgia,serif; font-size:22px; color:var(--accent); margin-top:4px;}
+  .block .val.plain{color:var(--fg); font-size:18px;}
+  .resit-section{margin-top:24px;}
+  h2{font-family:Georgia,serif; font-weight:400; font-size:19px; margin-bottom:2px;}
+  .resit-row{display:flex; gap:20px; flex-wrap:wrap; margin:14px 0;}
+  .resit-row .fld .lbl{color:var(--muted); font-family:'Consolas',monospace; font-size:10px; display:block; margin-bottom:4px;}
+  select{
+    font-family:'Segoe UI'; font-size:13px; background:var(--panel); color:var(--fg);
+    border:1px solid var(--line); border-radius:3px; padding:6px; width:280px;
+  }
+  .resit-out{
+    background:var(--panel); padding:16px; border-radius:4px; font-family:'Cascadia Code',monospace;
+    font-size:13px; white-space:pre-wrap; line-height:1.6; color:var(--fg);
+  }
+  footer{color:var(--muted); font-family:'Consolas',monospace; font-size:11px; margin-top:24px; line-height:1.7; white-space:pre-line;}
+</style>
+</head>
+<body>
+
+<div class="eyebrow">H604 — MEng EEE</div>
+<h1>Module Impact Calculator</h1>
+<div class="sub">See how much a mark in one module actually moves your final grade</div>
+<hr>
+
+<div class="tabs" id="tabs"></div>
+<div class="info" id="info"></div>
+
+<table>
+  <thead>
+    <tr>
+      <th class="modname">Module</th>
+      <th>Credits</th>
+      <th>Weight</th>
+      <th>Mark %</th>
+      <th>Contribution</th>
+    </tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<div class="summary">
+  <div class="block">
+    <div class="lbl">YEAR AVERAGE</div>
+    <div class="val" id="avgVal">-</div>
+  </div>
+  <div class="block">
+    <div class="lbl">CONTRIBUTION TO FINAL DEGREE</div>
+    <div class="val plain" id="contribVal">-</div>
+  </div>
+  <div class="block">
+    <div class="lbl">RUNNING CLASSIFICATION</div>
+    <div class="val plain" id="classVal">-</div>
+  </div>
+</div>
+
+<div class="resit-section">
+  <h2>Resit Checker</h2>
+  <div class="sub">Pick a module or elective slot, put in current + hypothetical resit mark, see what it actually does to your year and final grade.</div>
+  <div class="resit-row">
+    <div class="fld">
+      <span class="lbl">MODULE / SLOT</span>
+      <select id="resitSelect"></select>
+    </div>
+    <div class="fld">
+      <span class="lbl">CURRENT %</span>
+      <input type="number" id="curMark">
+    </div>
+    <div class="fld">
+      <span class="lbl">TARGET RESIT %</span>
+      <input type="number" id="tgtMark">
+    </div>
+  </div>
+  <div class="resit-out" id="resitOut">Fill in the fields above.</div>
+</div>
+
+<footer id="footer"></footer>
+
+<script>
+const YEAR_WEIGHT = {1:7.5, 2:20, 3:36.25, 4:36.25};
+
+const YEARS = {
+  1: [
+    ['mod','ELEC40013','Mathematics 1A',7.5,true],
+    ['mod','ELEC40014','Mathematics 1B',7.5,true],
+    ['mod','ELEC40009','Devices, Power and Communications',7.5,true],
+    ['mod','ELEC40002','Analysis and Design of Circuits',10,true],
+    ['mod','ELEC40003','Digital Electronics and Computer Architecture',10,true],
+    ['mod','ELEC40004','Programming for Engineers',10,true],
+    ['mod','ELEC40006','Electronics Design Project 1',7.5,true],
+  ],
+  2: [
+    ['mod','ELEC50011','Mathematics for Engineers',5,true],
+    ['mod','ELEC50013','Signals and Systems',5,true],
+    ['mod','ELEC50007','Electromagnetism',10,true],
+    ['mod','ELEC50001','Circuits and Systems',7.5,true],
+    ['mod','ELEC50012','Power Electronics and Power Systems',7.5,true],
+    ['mod','ELEC50002','Communications',7.5,true],
+    ['mod','ELEC50004','Control Systems',7.5,true],
+    ['mod','ELEC50015','Electronics Design Project 2',10,true],
+  ],
+  3: [
+    ['pick','IEXPLORE','I-Explore module',[['5 credits',5],['7.5 credits',7.5]],true],
+    ['slots','GROUPA','Elective (Group A)',5,4,6],
+    ['slots','GROUPB','Elective (Group B)',5,3,5],
+    ['pick','GROUPP','Group P (consultancy / placement)',[['Group Consultancy Project (20cr)',20],['Industrial Placement (20cr)',20]],true],
+  ],
+  4: [
+    ['mod','ELEC70017','Individual Project',30,true],
+    ['mod','ELEC70106','Ethics and Sustainability',5,true],
+    ['pick','PROFCOMP','Professional Competencies',[['Portfolio (5cr)',5],['With Industrial Experience (25cr)',25]],true],
+    ['slots','ELECTIVES','Elective (Group A/B)',5,6,8],
+  ],
+};
+
+function classification(pct){
+  if(pct>=70) return 'First';
+  if(pct>=60) return 'Upper Second';
+  if(pct>=50) return 'Lower Second';
+  if(pct>=40) return 'Third';
+  return 'Below pass';
+}
+
+// state
+const state = {1:{},2:{},3:{},4:{}};
+function initState(y){
+  const s = state[y];
+  s.marks = {}; s.picks = {}; s.slots = {};
+  for(const row of YEARS[y]){
+    const kind = row[0];
+    if(kind==='mod'){
+      s.marks[row[1]] = '';
+    } else if(kind==='pick'){
+      s.picks[row[1]] = 0;
+      s.marks[row[1]] = '';
+    } else if(kind==='slots'){
+      const [_,grp,label,credit_each,default_on,maxn] = row;
+      const arr = [];
+      for(let i=0;i<maxn;i++) arr.push({on: i<default_on, mark:''});
+      s.slots[grp] = arr;
+    }
+  }
+}
+for(const y of [1,2,3,4]) initState(y);
+
+let currentYear = 3;
+
+function creditsFor(y,row){
+  const kind = row[0];
+  if(kind==='mod') return row[3];
+  if(kind==='pick'){
+    const [_,code,name,opts] = row;
+    const idx = state[y].picks[code];
+    return opts[idx][1];
+  }
+  return 0;
+}
+
+function yearTotalCredits(y){
+  let tot=0;
+  for(const row of YEARS[y]){
+    if(row[0]==='mod' || row[0]==='pick') tot += creditsFor(y,row);
+    else if(row[0]==='slots'){
+      const [_,grp,label,credit_each] = row;
+      const onCount = state[y].slots[grp].filter(s=>s.on).length;
+      tot += onCount*credit_each;
+    }
+  }
+  return tot || 1;
+}
+
+function yearAvg(y){
+  const tot = yearTotalCredits(y);
+  let acc=0, gotAny=false;
+  for(const row of YEARS[y]){
+    const kind = row[0];
+    if(kind==='mod' || kind==='pick'){
+      const code = row[1];
+      const cr = creditsFor(y,row);
+      const v = parseFloat(state[y].marks[code]);
+      if(!isNaN(v)){ acc += (cr/tot)*v; gotAny=true; }
+    } else if(kind==='slots'){
+      const [_,grp,label,credit_each] = row;
+      for(const s of state[y].slots[grp]){
+        if(!s.on) continue;
+        const v = parseFloat(s.mark);
+        if(!isNaN(v)){ acc += (credit_each/tot)*v; gotAny=true; }
+      }
+    }
+  }
+  return gotAny ? acc : null;
+}
+
+function fmt(n){ return Number.isInteger(n) ? n.toString() : n.toFixed(2).replace(/\.?0+$/,''); }
+
+function buildTabs(){
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML='';
+  for(const y of [1,2,3,4]){
+    const b = document.createElement('div');
+    b.className = 'tab' + (y===currentYear?' active':'');
+    b.textContent = 'Year '+y;
+    b.onclick = ()=>{ currentYear=y; render(); };
+    tabsEl.appendChild(b);
+  }
+}
+
+function render(){
+  buildTabs();
+  const y = currentYear;
+  const tot = yearTotalCredits(y);
+  document.getElementById('info').textContent =
+    `Year ${y} is worth ${YEAR_WEIGHT[y]}% of your final classification. Selected credits so far: ${fmt(tot)}.`;
+
+  const rowsEl = document.getElementById('rows');
+  rowsEl.innerHTML='';
+
+  for(const row of YEARS[y]){
+    const kind = row[0];
+    if(kind==='mod'){
+      rowsEl.appendChild(buildModRow(y,row,tot));
+    } else if(kind==='pick'){
+      rowsEl.appendChild(buildPickRow(y,row,tot));
+    } else if(kind==='slots'){
+      rowsEl.appendChild(buildSlotHeader(row));
+      const [_,grp,label,credit_each] = row;
+      state[y].slots[grp].forEach((s,i)=>{
+        rowsEl.appendChild(buildSlotRow(y,row,i,tot));
+      });
+    }
+  }
+
+  fillResitDropdown();
+  refreshSummary();
+}
+
+function contribCell(wpct, markVal){
+  const td = document.createElement('td');
+  td.className = 'contrib';
+  const v = parseFloat(markVal);
+  if(!isNaN(v)){
+    const pts = wpct/100*v;
+    td.textContent = fmt(pts)+' pts';
+    if(wpct>15) td.classList.add('hi');
+  } else {
+    td.textContent = '-';
+  }
+  return td;
+}
+
+function buildModRow(y,row,tot){
+  const [_,code,name,credits,core] = row;
+  const tr = document.createElement('tr');
+  const tdName = document.createElement('td');
+  tdName.className='modname'+(core?' core':'');
+  tdName.textContent = name + (core?'  [core]':'');
+  tr.appendChild(tdName);
+
+  const tdCr = document.createElement('td'); tdCr.className='num'; tdCr.textContent=fmt(credits);
+  tr.appendChild(tdCr);
+
+  const wpct = credits/tot*100;
+  const tdW = document.createElement('td'); tdW.className='num'; tdW.textContent = wpct.toFixed(2)+'%';
+  tr.appendChild(tdW);
+
+  const tdIn = document.createElement('td');
+  const inp = document.createElement('input');
+  inp.type='number'; inp.value = state[y].marks[code];
+  inp.oninput = ()=>{ state[y].marks[code] = inp.value; refreshContribs(); refreshSummary(); };
+  tdIn.appendChild(inp);
+  tr.appendChild(tdIn);
+
+  const tdC = contribCell(wpct, state[y].marks[code]);
+  tdC.dataset.key = 'mod:'+code;
+  tr.appendChild(tdC);
+
+  return tr;
+}
+
+function buildPickRow(y,row,tot){
+  const [_,code,name,opts,core] = row;
+  const tr = document.createElement('tr');
+  const tdName = document.createElement('td');
+  tdName.className='modname'+(core?' core':'');
+  tdName.innerHTML = name + (core?'  [core]':'') + '<div class="radios" id="radios_'+code+'"></div>';
+  tr.appendChild(tdName);
+
+  const credits = creditsFor(y,row);
+  const tdCr = document.createElement('td'); tdCr.className='num'; tdCr.textContent=fmt(credits);
+  tr.appendChild(tdCr);
+
+  const wpct = credits/tot*100;
+  const tdW = document.createElement('td'); tdW.className='num'; tdW.textContent = wpct.toFixed(2)+'%';
+  tr.appendChild(tdW);
+
+  const tdIn = document.createElement('td');
+  const inp = document.createElement('input');
+  inp.type='number'; inp.value = state[y].marks[code];
+  inp.oninput = ()=>{ state[y].marks[code] = inp.value; refreshContribs(); refreshSummary(); };
+  tdIn.appendChild(inp);
+  tr.appendChild(tdIn);
+
+  const tdC = contribCell(wpct, state[y].marks[code]);
+  tdC.dataset.key = 'pick:'+code;
+  tr.appendChild(tdC);
+
+  setTimeout(()=>{
+    const radiosEl = document.getElementById('radios_'+code);
+    opts.forEach((opt,i)=>{
+      const [label,cr] = opt;
+      const lab = document.createElement('label');
+      const rad = document.createElement('input');
+      rad.type='radio'; rad.name='pick_'+code+'_'+y; rad.checked = state[y].picks[code]===i;
+      rad.onchange = ()=>{ state[y].picks[code]=i; render(); };
+      lab.appendChild(rad);
+      lab.appendChild(document.createTextNode(label));
+      radiosEl.appendChild(lab);
+    });
+  },0);
+
+  return tr;
+}
+
+function buildSlotHeader(row){
+  const [_,grp,label,credit_each] = row;
+  const tr = document.createElement('tr');
+  tr.className='grouphdr';
+  const td = document.createElement('td');
+  td.colSpan=5;
+  td.textContent = `${label}  (${fmt(credit_each)} credits each)`;
+  tr.appendChild(td);
+  return tr;
+}
+
+function buildSlotRow(y,row,i,tot){
+  const [_,grp,label,credit_each] = row;
+  const s = state[y].slots[grp][i];
+  const tr = document.createElement('tr');
+
+  const tdName = document.createElement('td');
+  tdName.className='modname';
+  const lab = document.createElement('label');
+  lab.className='chk';
+  const cb = document.createElement('input');
+  cb.type='checkbox'; cb.checked = s.on;
+  cb.onchange = ()=>{ s.on = cb.checked; render(); };
+  lab.appendChild(cb);
+  lab.appendChild(document.createTextNode(`${label} - slot ${i+1}`));
+  tdName.appendChild(lab);
+  tr.appendChild(tdName);
+
+  const tdCr = document.createElement('td'); tdCr.className='num'; tdCr.textContent=fmt(credit_each);
+  tr.appendChild(tdCr);
+
+  const wpct = s.on ? credit_each/tot*100 : 0;
+  const tdW = document.createElement('td'); tdW.className='num'; tdW.textContent = s.on ? wpct.toFixed(2)+'%' : '-';
+  tr.appendChild(tdW);
+
+  const tdIn = document.createElement('td');
+  const inp = document.createElement('input');
+  inp.type='number'; inp.value = s.mark;
+  inp.oninput = ()=>{ s.mark = inp.value; refreshContribs(); refreshSummary(); };
+  tdIn.appendChild(inp);
+  tr.appendChild(tdIn);
+
+  const tdC = document.createElement('td');
+  tdC.className='contrib';
+  tdC.dataset.key = 'slot:'+grp+':'+i;
+  if(s.on){
+    const v = parseFloat(s.mark);
+    if(!isNaN(v)){
+      const pts = wpct/100*v;
+      tdC.textContent = fmt(pts)+' pts';
+      if(wpct>15) tdC.classList.add('hi');
+    } else tdC.textContent='-';
+  } else tdC.textContent='-';
+  tr.appendChild(tdC);
+
+  return tr;
+}
+
+function refreshContribs(){
+  const y = currentYear;
+  const tot = yearTotalCredits(y);
+  for(const row of YEARS[y]){
+    const kind = row[0];
+    if(kind==='mod'){
+      const code = row[1], credits = row[3];
+      const wpct = credits/tot*100;
+      const td = document.querySelector(`[data-key="mod:${code}"]`);
+      if(!td) continue;
+      const v = parseFloat(state[y].marks[code]);
+      td.classList.remove('hi');
+      if(!isNaN(v)){ td.textContent = fmt(wpct/100*v)+' pts'; if(wpct>15) td.classList.add('hi'); }
+      else td.textContent='-';
+    } else if(kind==='pick'){
+      const code = row[1];
+      const credits = creditsFor(y,row);
+      const wpct = credits/tot*100;
+      const td = document.querySelector(`[data-key="pick:${code}"]`);
+      if(!td) continue;
+      const v = parseFloat(state[y].marks[code]);
+      td.classList.remove('hi');
+      if(!isNaN(v)){ td.textContent = fmt(wpct/100*v)+' pts'; if(wpct>15) td.classList.add('hi'); }
+      else td.textContent='-';
+    } else if(kind==='slots'){
+      const [_,grp,label,credit_each] = row;
+      state[y].slots[grp].forEach((s,i)=>{
+        const td = document.querySelector(`[data-key="slot:${grp}:${i}"]`);
+        if(!td) return;
+        td.classList.remove('hi');
+        if(!s.on){ td.textContent='-'; return; }
+        const wpct = credit_each/tot*100;
+        const v = parseFloat(s.mark);
+        if(!isNaN(v)){ td.textContent = fmt(wpct/100*v)+' pts'; if(wpct>15) td.classList.add('hi'); }
+        else td.textContent='-';
+      });
+    }
+  }
+}
+
+function refreshSummary(){
+  const y = currentYear;
+  const avg = yearAvg(y);
+  document.getElementById('avgVal').textContent = avg!==null ? avg.toFixed(2)+'%' : '-';
+
+  const contrib = avg!==null ? avg*YEAR_WEIGHT[y]/100 : null;
+  document.getElementById('contribVal').textContent = contrib!==null ? contrib.toFixed(2)+' pts' : '-';
+
+  let running=0, gotAny=false;
+  for(const yy of [1,2,3,4]){
+    const a = yearAvg(yy);
+    if(a!==null){ running += a*YEAR_WEIGHT[yy]/100; gotAny=true; }
+  }
+  document.getElementById('classVal').textContent = gotAny ? `${running.toFixed(2)}% (${classification(running)} so far)` : '-';
+}
+
+// resit checker
+function resitOptions(y){
+  const opts = [];
+  for(const row of YEARS[y]){
+    if(row[0]==='mod'){
+      opts.push([row[2], row[3]]);
+    } else if(row[0]==='pick'){
+      opts.push([row[2], creditsFor(y,row)]);
+    } else if(row[0]==='slots'){
+      const [_,grp,label,credit_each] = row;
+      state[y].slots[grp].forEach((s,i)=>{
+        if(s.on) opts.push([`${label} - slot ${i+1}`, credit_each]);
+      });
+    }
+  }
+  return opts;
+}
+
+let resitOpts = [];
+function fillResitDropdown(){
+  const y = currentYear;
+  resitOpts = resitOptions(y);
+  const sel = document.getElementById('resitSelect');
+  sel.innerHTML='';
+  resitOpts.forEach((o,i)=>{
+    const opt = document.createElement('option');
+    opt.value=i; opt.textContent=o[0];
+    sel.appendChild(opt);
+  });
+  calcResit();
+}
+
+function calcResit(){
+  const y = currentYear;
+  const sel = document.getElementById('resitSelect');
+  const out = document.getElementById('resitOut');
+  if(!resitOpts.length){ out.textContent='No electives selected.'; out.style.color='var(--fg)'; return; }
+  const idx = parseInt(sel.value);
+  const [name, credits] = resitOpts[idx];
+  const tot = yearTotalCredits(y);
+  const weight = credits/tot;
+
+  const cur = parseFloat(document.getElementById('curMark').value);
+  const tgt = parseFloat(document.getElementById('tgtMark').value);
+  if(isNaN(cur) || isNaN(tgt)){
+    out.textContent='Fill in the fields above.';
+    out.style.color='var(--fg)';
+    return;
+  }
+
+  const dy = weight*(tgt-cur);
+  const dd = dy*YEAR_WEIGHT[y]/100;
+  const sign = dy>=0 ? '+' : '';
+  const colour = dy>=0 ? 'var(--good)' : 'var(--bad)';
+
+  out.textContent =
+`${name} - worth ${(weight*100).toFixed(2)}% of Year ${y}
+
+Going from ${fmt(cur)}% to ${fmt(tgt)}% changes your Year ${y} average by ${sign}${dy.toFixed(2)} points.
+Final classification score moves by ${sign}${dd.toFixed(2)} points overall.`;
+  out.style.color = colour;
+}
+
+document.getElementById('resitSelect').addEventListener('change', calcResit);
+document.getElementById('curMark').addEventListener('input', calcResit);
+document.getElementById('tgtMark').addEventListener('input', calcResit);
+
+document.getElementById('footer').textContent =
+`Year weights: Y1 7.5%, Y2 20%, Y3 36.25%, Y4 36.25% (2025-26 spec).
+Y3/Y4 electives shown as generic slots since modules within a group all carry equal credit.
+Module weight in a year = its credits / total credits you've selected that year.
+Core modules can't be compensated - this is a planning tool, not the real regs.`;
+
+render();
+</script>
+</body>
+</html>
